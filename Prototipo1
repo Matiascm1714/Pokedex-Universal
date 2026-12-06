@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pokédex Universal</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #101522;
+    color: white;
+}
+
+header {
+    text-align: center;
+    padding: 35px 15px;
+    background: linear-gradient(135deg, #e63946, #8d172d);
+}
+
+header h1 {
+    font-size: 35px;
+    margin: 0;
+}
+
+header p {
+    color: #ffe0e0;
+}
+
+main {
+    max-width: 950px;
+    margin: 30px auto;
+    padding: 15px;
+}
+
+.search {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 25px;
+}
+
+input {
+    flex: 1;
+    padding: 15px;
+    border: none;
+    border-radius: 10px;
+    font-size: 16px;
+}
+
+button {
+    border: none;
+    border-radius: 10px;
+    padding: 15px 22px;
+    background: #e63946;
+    color: white;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #bd2635;
+}
+
+.card {
+    display: none;
+    background: #1d2738;
+    border-radius: 18px;
+    padding: 25px;
+    box-shadow: 0 5px 25px #0005;
+}
+
+.pokemon-image {
+    text-align: center;
+}
+
+.pokemon-image img {
+    width: 240px;
+    max-width: 100%;
+    image-rendering: auto;
+}
+
+h2 {
+    text-align: center;
+    font-size: 30px;
+    text-transform: capitalize;
+}
+
+.number {
+    text-align: center;
+    color: #aab5c8;
+}
+
+.section {
+    margin-top: 25px;
+    padding: 15px;
+    background: #283449;
+    border-radius: 12px;
+}
+
+.section h3 {
+    margin-top: 0;
+    color: #ff777f;
+}
+
+.types {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.type {
+    padding: 9px 18px;
+    border-radius: 20px;
+    background: #e63946;
+    font-weight: bold;
+}
+
+.stat {
+    margin: 12px 0;
+}
+
+.stat-bar {
+    height: 9px;
+    background: #46536a;
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.stat-fill {
+    height: 100%;
+    background: #e63946;
+}
+
+.error {
+    text-align: center;
+    color: #ff777f;
+    margin: 20px;
+}
+
+.loading {
+    text-align: center;
+    color: #ffd166;
+    margin: 20px;
+}
+
+footer {
+    text-align: center;
+    padding: 25px;
+    color: #8995aa;
+}
+
+@media(max-width:600px) {
+    .search {
+        flex-direction: column;
+    }
+
+    header h1 {
+        font-size: 27px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>🏆 Pokédex Universal</h1>
+    <p>Explora el mundo Pokémon</p>
+</header>
+
+<main>
+
+    <div class="search">
+        <input
+            id="pokemonInput"
+            type="text"
+            placeholder="Escribe el nombre de un Pokémon..."
+        >
+
+        <button onclick="buscarPokemon()">
+            BUSCAR
+        </button>
+    </div>
+
+    <div id="message"></div>
+
+    <div class="card" id="pokemonCard">
+
+        <div class="pokemon-image">
+            <img id="pokemonImage" src="" alt="Pokémon">
+        </div>
+
+        <h2 id="pokemonName"></h2>
+        <div class="number" id="pokemonNumber"></div>
+
+        <div class="section">
+            <h3>Tipos</h3>
+            <div class="types" id="pokemonTypes"></div>
+        </div>
+
+        <div class="section">
+            <h3>Información general</h3>
+            <p id="pokemonGeneration"></p>
+            <p id="pokemonCategory"></p>
+            <p id="pokemonHeight"></p>
+            <p id="pokemonWeight"></p>
+        </div>
+
+        <div class="section">
+            <h3>Habilidades</h3>
+            <p id="pokemonAbilities"></p>
+        </div>
+
+        <div class="section">
+            <h3>Estadísticas</h3>
+            <div id="pokemonStats"></div>
+        </div>
+
+    </div>
+
+</main>
+
+<footer>
+    Pokédex Universal © 2026
+    <br>
+    Datos proporcionados por PokéAPI
+</footer>
+
+<script>
+
+const API = "https://pokeapi.co/api/v2/";
+
+const traducciones = {
+    normal: "Normal",
+    fire: "Fuego",
+    water: "Agua",
+    electric: "Eléctrico",
+    grass: "Planta",
+    ice: "Hielo",
+    fighting: "Lucha",
+    poison: "Veneno",
+    ground: "Tierra",
+    flying: "Volador",
+    psychic: "Psíquico",
+    bug: "Bicho",
+    rock: "Roca",
+    ghost: "Fantasma",
+    dragon: "Dragón",
+    dark: "Siniestro",
+    steel: "Acero",
+    fairy: "Hada"
+};
+
+const generaciones = {
+    "generation-i": "I",
+    "generation-ii": "II",
+    "generation-iii": "III",
+    "generation-iv": "IV",
+    "generation-v": "V",
+    "generation-vi": "VI",
+    "generation-vii": "VII",
+    "generation-viii": "VIII",
+    "generation-ix": "IX"
+};
+
+async function buscarPokemon() {
+
+    const nombre = document
+        .getElementById("pokemonInput")
+        .value.trim()
+        .toLowerCase();
+
+    const message = document.getElementById("message");
+    const card = document.getElementById("pokemonCard");
+
+    if (!nombre) {
+        message.innerHTML =
+            '<p class="error">Escribe un nombre primero.</p>';
+        return;
+    }
+
+    card.style.display = "none";
+    message.innerHTML =
+        '<p class="loading">Buscando Pokémon...</p>';
+
+    try {
+
+        let especie = null;
+
+        // Buscar por nombre inglés o español.
+        try {
+            const respuesta = await fetch(
+                API + "pokemon-species/" + encodeURIComponent(nombre)
+            );
+
+            if (respuesta.ok) {
+                especie = await respuesta.json();
+            }
+        } catch (e) {}
+
+        if (!especie) {
+
+            const listaRespuesta = await fetch(
+                API + "pokemon-species?limit=2000"
+            );
+
+            const lista = await listaRespuesta.json();
+
+            const coincidencia = lista.results.find(p =>
+                p.name === nombre
+            );
+
+            if (coincidencia) {
+                const respuesta = await fetch(coincidencia.url);
+                especie = await respuesta.json();
+            }
+        }
+
+        if (!especie) {
+            throw new Error("No se encontró ese Pokémon.");
+        }
+
+        const pokemonRespuesta = await fetch(
+            API + "pokemon/" + especie.id
+        );
+
+        if (!pokemonRespuesta.ok) {
+            throw new Error("No se pudo cargar el Pokémon.");
+        }
+
+        const pokemon = await pokemonRespuesta.json();
+
+        mostrarPokemon(pokemon, especie);
+
+        message.innerHTML = "";
+        card.style.display = "block";
+
+    } catch (error) {
+
+        message.innerHTML =
+            '<p class="error">' + error.message + '</p>';
+
+    }
+}
+
+function mostrarPokemon(pokemon, especie) {
+
+    const nombreEspanol =
+        especie.names.find(n => n.language.name === "es");
+
+    document.getElementById("pokemonName").textContent =
+        nombreEspanol
+            ? nombreEspanol.name
+            : pokemon.name;
+
+    document.getElementById("pokemonNumber").textContent =
+        "#" + String(pokemon.id).padStart(4, "0");
+
+    const imagen =
+        pokemon.sprites.other["official-artwork"].front_default ||
+        pokemon.sprites.front_default;
+
+    document.getElementById("pokemonImage").src = imagen || "";
+
+    // Tipos
+    document.getElementById("pokemonTypes").innerHTML =
+        pokemon.types.map(t =>
+            `<span class="type">
+                ${traducciones[t.type.name] || t.type.name}
+            </span>`
+        ).join("");
+
+    // Generación
+    const generacion =
+        generaciones[especie.generation.name] || "Desconocida";
+
+    document.getElementById("pokemonGeneration").textContent =
+        "Generación: " + generacion;
+
+    // Categoría aproximada
+    const legendarios = [
+        "articuno", "zapdos", "moltres",
+        "mewtwo", "raikou", "entei", "suicune",
+        "lugia", "ho-oh", "regirock", "regice",
+        "registeel", "latias", "latios",
+        "kyogre", "groudon", "rayquaza",
+        "dialga", "palkia", "giratina",
+        "reshiram", "zekrom", "kyurem",
+        "xerneas", "yveltal", "zygarde",
+        "solgaleo", "lunala", "necrozma",
+        "zacian", "zamazenta", "eternatus",
+        "koraidon", "miraidon"
+    ];
+
+    let categoria = "Normal";
+
+    if (especie.is_legendary) {
+        categoria = "Legendario";
+    } else if (especie.is_mythical) {
+        categoria = "Mítico";
+    } else if (legendarios.includes(pokemon.name)) {
+        categoria = "Legendario";
+    }
+
+    document.getElementById("pokemonCategory").textContent =
+        "Categoría: " + categoria;
+
+    document.getElementById("pokemonHeight").textContent =
+        "Altura: " + (pokemon.height / 10) + " m";
+
+    document.getElementById("pokemonWeight").textContent =
+        "Peso: " + (pokemon.weight / 10) + " kg";
+
+    // Habilidades
+    document.getElementById("pokemonAbilities").textContent =
+        pokemon.abilities.map(a =>
+            a.ability.name.replaceAll("-", " ")
+        ).join(", ");
+
+    // Estadísticas
+    document.getElementById("pokemonStats").innerHTML =
+        pokemon.stats.map(s => {
+
+            const nombre = s.stat.name;
+            const valor = s.base_stat;
+            const porcentaje = Math.min(valor / 255 * 100, 100);
+
+            return `
+                <div class="stat">
+                    <strong>${nombre}: ${valor}</strong>
+                    <div class="stat-bar">
+                        <div class="stat-fill"
+                             style="width:${porcentaje}%">
+                        </div>
+                    </div>
+                </div>
+            `;
+
+        }).join("");
+
+}
+
+document.getElementById("pokemonInput")
+    .addEventListener("keydown", function(event) {
+        if (event.key === "Enter") {
+            buscarPokemon();
+        }
+    });
+
+</script>
+
+</body>
+</html>
